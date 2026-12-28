@@ -1,0 +1,36 @@
+name: Sync Upstream WARP.yaml
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync from CMToolbox/WARP.yaml
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --depth 1 https://github.com/CMToolbox/WARP.yaml.git /tmp/upstream
+          rsync -av --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            /tmp/upstream/ ./
+          sed -i 's/^id = ".*"/id = "9bd582d4b30e41549770cbe94c3920c4"/' wrangler.toml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Already up to date."
+          else
+            git commit -m "chore: sync upstream CMToolbox/WARP.yaml"
+            git push
+          fi
